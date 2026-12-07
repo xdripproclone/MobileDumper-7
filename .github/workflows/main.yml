@@ -1,0 +1,38 @@
+name: Build MobileDumper-7 (arm64)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # zip ichida libs/ bo'sh bo'ladi (submodule yo'q) - o'zimiz tortamiz
+      - name: Fetch KittyMemory libs
+        run: |
+          rm -rf libs/KittyMemory libs/KittyMemoryEx
+          git clone --depth 1 https://github.com/MJx0/KittyMemory libs/KittyMemory
+          git clone --depth 1 https://github.com/MJx0/KittyMemoryEx libs/KittyMemoryEx
+
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      - name: Build arm64 .so
+        run: |
+          chmod +x build.sh
+          ./build.sh --platform android --target lib --build release --arch arm64
+
+      - name: Collect output
+        run: |
+          mkdir -p out
+          find builds -name "*.so" -exec cp {} out/libmd7.so \;
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libmd7-arm64
+          path: out/libmd7.so
